@@ -61,10 +61,14 @@ def main() -> int:
         print("Dismissed the Pixel Launcher emulator ANR dialog before capture.")
 
     activities = adb("shell", "dumpsys", "activity", "activities")
-    if "com.metriq.app" not in activities or not re.search(
-        r"mResumedActivity.*com\.metriq\.app", activities
-    ):
-        print("Metriq is not the resumed activity before capture", file=sys.stderr)
+    resumed_lines = [
+        line
+        for line in activities.splitlines()
+        if "mResumedActivity" in line or "topResumedActivity" in line
+    ]
+    if not any("com.metriq.app" in line for line in resumed_lines):
+        detail = " | ".join(line.strip() for line in resumed_lines) or "no resumed activity reported"
+        print(f"Metriq is not the resumed activity before capture: {detail}", file=sys.stderr)
         return 1
     return 0
 
