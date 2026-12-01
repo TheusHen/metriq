@@ -27,12 +27,14 @@ class FoodSeedTest {
             brand = "Acme", category = "snack", iconId = null,
             calories = 100.0, protein = 5.0, fat = 1.0, carbs = 10.0,
             fiber = null, sugar = null, sodium = null,
-            servingLabel = null, servingGrams = null, verified = 1L, isCustom = 0L,
+            servingLabel = null, servingGrams = null, verified = 1L, isCustom = 0L, macroCoverage = 3,
         )
 
         store.food.seedIfNeeded(pack())
 
         assertEquals(2, store.food.count())
+        assertEquals(3, store.food.byId(1L)?.macroCoverage)
+        assertEquals(3, store.food.byId(2L)?.macroCoverage)
         assertEquals(
             setOf("Seed A", "Seed B"),
             store.food.recent().map { it.name }.toSet(),
@@ -53,5 +55,25 @@ class FoodSeedTest {
 
         assertEquals(3, store.food.count())
         assertEquals("My food", store.food.recent().first().name)
+    }
+
+    @Test
+    fun `source column is retained for bundled foods`() {
+        val store = newTestStore()
+        val columns = MutableList(27) { "" }.apply {
+            this[0] = "USDA food"
+            this[4] = "100"
+            this[5] = "4"
+            this[6] = "2"
+            this[7] = "10"
+            this[26] = "USDA FoodData Central SR Legacy (April 2018)"
+        }
+
+        store.food.seedIfNeeded(columns.joinToString("\t"))
+
+        assertEquals(
+            "USDA FoodData Central SR Legacy (April 2018)",
+            store.food.search("USDA food").single().source,
+        )
     }
 }

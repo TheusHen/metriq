@@ -8,6 +8,21 @@ import kotlin.math.roundToInt
 
 class GoalEngineTest {
 
+    @Test
+    fun `explicit macro targets are kept even when calorie target matches suggestion`() {
+        val input = adult()
+        val suggested = OnboardingPlanner.plan(input)
+        val result = GoalEngine.recalculate(
+            suggested,
+            GoalOverride(suggested.dailyKcal.roundToInt(), proteinG = 155, fatG = 65, carbG = 220),
+            profile(input),
+            false,
+        )
+        assertEquals(155, result.plan.proteinG)
+        assertEquals(65, result.plan.fatG)
+        assertEquals(220, result.plan.carbG)
+    }
+
     private fun adult(
         weightKg: Double = 78.0,
         goal: GoalType = GoalType.MAINTAIN,
@@ -144,7 +159,7 @@ class GoalEngineTest {
         assertEquals(2677.625, suggested.tdee, 0.001)
         val result = GoalEngine.recalculate(
             suggested,
-            GoalOverride(2246, targetWeightKg = 70.0, weeks = 8),
+            GoalOverride(2246, targetWeightKg = 70.0, weeks = 8, followExpenditure = true),
             profile(input),
             false,
         )
@@ -165,6 +180,19 @@ class GoalEngineTest {
         assertEquals(1_900, result.appliedKcal)
         assertEquals(1_900.0, result.plan.dailyKcal, 0.0001)
         assertFalse(result.didClamp)
+    }
+
+    @Test
+    fun `manual kcal stays pinned when an optional target and deadline are present`() {
+        val input = adult()
+        val suggested = OnboardingPlanner.plan(input)
+        val result = GoalEngine.recalculate(
+            suggested,
+            GoalOverride(1_900, targetWeightKg = 70.0, weeks = 8),
+            profile(input),
+            false,
+        )
+        assertEquals(1_900, result.appliedKcal)
     }
 
     @Test
@@ -190,7 +218,7 @@ class GoalEngineTest {
         val suggested = OnboardingPlanner.plan(input)
         val result = GoalEngine.recalculate(
             suggested,
-            GoalOverride(2_000, targetWeightKg = 80.0, weeks = 2),
+            GoalOverride(2_000, targetWeightKg = 80.0, weeks = 2, followExpenditure = true),
             profile(input),
             false,
         )
@@ -207,7 +235,7 @@ class GoalEngineTest {
         val suggested = OnboardingPlanner.plan(input)
         val result = GoalEngine.recalculate(
             suggested,
-            GoalOverride(1_000, targetWeightKg = 50.0, weeks = 2),
+            GoalOverride(1_000, targetWeightKg = 50.0, weeks = 2, followExpenditure = true),
             profile(input),
             true,
         )
@@ -355,7 +383,7 @@ class GoalEngineTest {
         // 2863.625 - 2.0 * 7716 / 7 = 659.05 kcal/day.
         val result = GoalEngine.recalculate(
             suggested,
-            GoalOverride(suggested.dailyKcal.roundToInt(), targetWeightKg = 86.0, weeks = 2),
+            GoalOverride(suggested.dailyKcal.roundToInt(), targetWeightKg = 86.0, weeks = 2, followExpenditure = true),
             profile(input),
             false,
         )

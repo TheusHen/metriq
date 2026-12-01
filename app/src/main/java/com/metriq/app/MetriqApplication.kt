@@ -29,13 +29,15 @@ object AppGraph {
         private set
 
     private lateinit var appContext: android.content.Context
+    private val seedScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** One process-wide repository so every caller sees the same decoded cache. */
     val hevyRepository: HevyRepository by lazy { HevyRepository(appContext) }
 
     fun init(application: Application) {
         appContext = application.applicationContext
-        store = DatabaseFactory.create(application)
+        store = DatabaseFactory.create(application, seedFoods = false)
+        seedBundledFoods(application, store)
         configureFoodPacks()
         healthConnect = HealthConnectManager(application)
 
@@ -71,8 +73,18 @@ object AppGraph {
     fun ensure(context: android.content.Context) {
         if (!::appContext.isInitialized) appContext = context.applicationContext
         if (!::store.isInitialized) {
-            store = DatabaseFactory.create(context.applicationContext)
+            store = DatabaseFactory.create(context.applicationContext, seedFoods = false)
+            seedBundledFoods(context.applicationContext, store)
             configureFoodPacks()
+        }
+    }
+
+    private fun seedBundledFoods(context: android.content.Context, target: MetriqStore) {
+        seedScope.launch {
+            runCatching {
+                context.assets.open("foods.tsv").bufferedReader().use { it.readText() }
+            }.onSuccess(target.food::seedIfNeeded)
+                .onFailure { android.util.Log.e("Metriq", "Could not load bundled food data", it) }
         }
     }
 

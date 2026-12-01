@@ -112,6 +112,7 @@
     <string name="search_suggestions">Sugerencias para %1$s</string>
     <string name="search_latest">Más recientes</string>
     <string name="search_result_count">%1$d resultados</string>
+    <string name="food_partial_data">datos parciales</string>
     <string name="search_empty">No se encontró ningún alimento. Prueba otro nombre o crea uno.</string>
     <string name="search_log">Registrar</string>
     <string name="search_log_many">Registrar %1$d · %2$s kcal</string>
@@ -309,10 +310,14 @@
     <string name="micro_no_data">Sin datos registrados para este nutriente</string>
     <string name="goal_editor_back">Volver al sugerido</string>
     <string name="goal_editor_kcal">Objetivo calórico (kcal/día)</string>
+    <string name="goal_editor_protein">Proteína (g)</string>
+    <string name="goal_editor_fat">Grasa (g)</string>
+    <string name="goal_editor_carbs">Carbohidratos (g)</string>
+    <string name="goal_editor_follow_expenditure">Recalcular según cambie el gasto estimado</string>
     <string name="goal_editor_weight">Peso objetivo (kg, opcional)</string>
     <string name="goal_editor_weeks">Semanas (opcional)</string>
     <string name="goal_editor_before">Antes: %1$s kcal/día → Después: %2$s kcal/día</string>
-    <string name="goal_editor_macros">Los macronutrientes se recalculan automáticamente.</string>
+    <string name="goal_editor_macros">Escribe un macro para fijarlo; los campos vacíos usan el valor calculado.</string>
     <string name="goal_editor_minor">Menor de 18: la app sugiere hasta un 10% de déficit. Pide orientación a un adulto.</string>
     <string name="goal_editor_apply">Aplicar objetivo</string>
     <string name="goal_editor_suggested">Sugerido para tu perfil: %1$s kcal/día</string>
@@ -323,7 +328,7 @@
     <string name="integrations_import_note">Solo se rellenan días vacíos — los existentes nunca se sobrescriben.</string>
     <string name="integrations_available">Disponibles y planificadas</string>
     <string name="integrations_unavailable">No disponible en esta versión</string>
-    <string name="integrations_privacy">Privacidad: las lecturas se quedan en este dispositivo. Nada se envía.</string>
+    <string name="integrations_privacy">Los datos de salud quedan en el dispositivo; la búsqueda envía el término a Open Food Facts.</string>
     <string name="integrations_open">Abrir &gt;</string>
     <string name="settings_title">Ajustes</string>
     <string name="settings_subtitle">Guardado en este dispositivo</string>
@@ -336,7 +341,8 @@
     <string name="settings_advanced_info">Mostrar métricas detalladas en Análisis</string>
     <string name="settings_data">Datos y privacidad</string>
     <string name="settings_local">Guardado localmente</string>
-    <string name="settings_privacy">Todo se queda en este dispositivo - sin cuenta ni servidor.</string>
+    <string name="settings_privacy">Los datos personales quedan en el dispositivo; sin cuenta ni servidor Metriq. La búsqueda envía términos a Open Food Facts.</string>
+    <string name="settings_privacy_policy">Leer política de privacidad</string>
     <string name="settings_widget_update">Actualización del widget</string>
     <string name="settings_widget_minutes">Minutos entre actualizaciones - puede ser necesario reiniciar.</string>
     <string name="settings_hevy">Integración Hevy</string>
@@ -469,7 +475,8 @@
     <string name="daily_goal">Objetivo diario</string>
     <string name="onboarding_minor_title">Aún no tienes 18 años</string>
     <string name="onboarding_minor_info">Bajo los 18 adaptamos los cálculos a tu edad. Un adulto confirma el plan al final.</string>
-    <string name="onboarding_privacy_info">Un registro de comidas y peso que vive en tu dispositivo. Sin cuenta ni servidor.</string>
+    <string name="onboarding_privacy_info">Tu registro queda en el dispositivo, sin cuenta ni servidor Metriq. La búsqueda online envía términos a Open Food Facts.</string>
+    <string name="search_online_privacy">Búsqueda automática: la consulta se envía a Open Food Facts.</string>
     <string name="onboarding_height">Altura (cm)</string>
     <string name="onboarding_weight">Peso (kg)</string>
     <string name="onboarding_body_fat">Grasa corporal (%)</string>

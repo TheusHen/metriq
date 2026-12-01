@@ -20,9 +20,14 @@ import java.util.Locale
 object FoodSearchEngine {
 
     private const val ENDPOINT = "https://world.openfoodfacts.org/cgi/search.pl"
-    private const val FIELDS = "code,product_name,nutriments,serving_size,serving_quantity"
+    private const val FIELDS = "code,product_name,brands,nutriments,serving_size,serving_quantity"
     private const val USER_AGENT = "Metriq/0.1 (Android food search; open data)"
     private const val MIN_ONLINE_LENGTH = 3
+    // Open Food Facts limits text searches to 10 requests/minute. Keep well below
+    // that ceiling for a single device even when the user edits a query quickly.
+    private const val MIN_REQUEST_INTERVAL_MS = 7_000L
+    @Volatile private var lastRequestAt = 0L
+    private val responseCache = LinkedHashMap<String, Pair<Long, List<FoodHit>>>(16, .75f, true)
 
     /** Hits plus whether the live lookup was attempted and failed, so the UI can offer a retry. */
     data class Outcome(val hits: List<FoodHit>, val onlineFailed: Boolean)
@@ -57,6 +62,16 @@ object FoodSearchEngine {
 
     /** Null means the request failed; an empty list means the service had no matches. */
     private fun fetchOnline(term: String): List<FoodHit>? {
+        val cacheKey = term.trim().lowercase(Locale.ROOT)
+        synchronized(responseCache) {
+            responseCache[cacheKey]?.takeIf { System.currentTimeMillis() - it.first < 15 * 60_000L }
+                ?.let { return it.second }
+        }
+        synchronized(FoodSearchEngine) {
+            val waitMs = MIN_REQUEST_INTERVAL_MS - (System.currentTimeMillis() - lastRequestAt)
+            if (lastRequestAt != 0L && waitMs > 0) return null
+            lastRequestAt = System.currentTimeMillis()
+        }
         var connection: HttpURLConnection? = null
         val body = try {
             connection = (URL(buildUrl(term)).openConnection() as HttpURLConnection).apply {
@@ -78,7 +93,12 @@ object FoodSearchEngine {
         } finally {
             connection?.disconnect()
         }
-        return parseResponse(body)
+        return parseResponse(body).also { hits ->
+            synchronized(responseCache) {
+                responseCache[cacheKey] = System.currentTimeMillis() to hits
+                while (responseCache.size > 40) responseCache.remove(responseCache.keys.first())
+            }
+        }
     }
 
     /** Pure parser, kept internal so it can be tested with a JSON fixture, no network. */
@@ -97,6 +117,9 @@ object FoodSearchEngine {
             val kcal = nutrients.number("energy-kcal_100g", "energy-kcal_value", "energy-kcal")
                 ?: nutrients.number("energy-kj_100g")?.div(4.184)
                 ?: continue // a food without energy is not useful for logging
+            val protein = nutrients.number("proteins_100g", "proteins_value", "proteins")
+            val fat = nutrients.number("fat_100g", "fat_value", "fat")
+            val carbs = nutrients.number("carbohydrates_100g", "carbohydrates_value", "carbohydrates")
 
             val code = product.text("code")
             // Synthetic negative ids keep cached hits distinct from database foods.
@@ -110,11 +133,14 @@ object FoodSearchEngine {
                     category = null,
                     iconId = null,
                     calories = kcal,
-                    protein = nutrients.number("proteins_100g", "proteins_value", "proteins") ?: 0.0,
-                    fat = nutrients.number("fat_100g", "fat_value", "fat") ?: 0.0,
-                    carbs = nutrients.number("carbohydrates_100g", "carbohydrates_value", "carbohydrates") ?: 0.0,
+                    protein = protein ?: 0.0,
+                    fat = fat ?: 0.0,
+                    carbs = carbs ?: 0.0,
                     servingLabel = product.text("serving_size"),
                     servingGrams = product.number("serving_quantity"),
+                    source = "Open Food Facts",
+                    macroCoverage = 1 or (if (protein != null) 2 else 0) or
+                        (if (fat != null) 4 else 0) or (if (carbs != null) 8 else 0),
                 ),
             )
         }

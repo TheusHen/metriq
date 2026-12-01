@@ -12,6 +12,10 @@ data class GoalOverride(
     val reason: String? = null,
     /** Recompute the goal from current expenditure instead of pinning [dailyKcal]. */
     val followExpenditure: Boolean = false,
+    /** Optional explicit macro goals; null keeps the calculated value. */
+    val proteinG: Int? = null,
+    val fatG: Int? = null,
+    val carbG: Int? = null,
 )
 
 /** Result of re-running the onboarding maths on top of a manual goal. */
@@ -110,7 +114,7 @@ object GoalEngine {
         }
 
         // A valid deadline is authoritative: rate * 7716 kcal/kg spread over 7 days.
-        val deadlineKcal = if (target != null && weeks != null) {
+        val deadlineKcal = if (override.followExpenditure && target != null && weeks != null) {
             val weeklyRateKg = abs(weightKg - target) / weeks.toDouble()
             val signedRate = if (target < weightKg) -weeklyRateKg else weeklyRateKg
             val raw = tdee + signedRate * Expenditure.KCAL_PER_KG / 7.0
@@ -166,7 +170,9 @@ object GoalEngine {
             warnings += DomainWarning.of(WarningCode.GOAL_REASON, "reason" to it.trim())
         }
 
-        if (deadlineKcal == null && followKcal == null && requestedKcal == suggestedKcal) {
+        if (deadlineKcal == null && followKcal == null && requestedKcal == suggestedKcal &&
+            override.proteinG == null && override.fatG == null && override.carbG == null
+        ) {
             return RecalculatedPlan(
                 plan = suggested.copy(warnings = warnings),
                 suggestedKcal = suggestedKcal,
@@ -177,13 +183,18 @@ object GoalEngine {
             )
         }
 
-        val macros = MacroPlanner.plan(
+        val calculatedMacros = MacroPlanner.plan(
             kcal = appliedKcal.toDouble(),
             bodyWeightKg = weightKg,
             fatFreeMassKg = fatFreeMassKg,
             goal = profile.goal,
             tier = ProteinTier.MODERATE,
             diet = profile.diet,
+        )
+        val macros = calculatedMacros.copy(
+            proteinG = override.proteinG?.coerceAtLeast(0) ?: calculatedMacros.proteinG,
+            fatG = override.fatG?.coerceAtLeast(0) ?: calculatedMacros.fatG,
+            carbG = override.carbG?.coerceAtLeast(0) ?: calculatedMacros.carbG,
         )
         if (macros.floorsRelaxed) {
             warnings += DomainWarning(WarningCode.MACRO_FLOORS_RELAXED)

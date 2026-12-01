@@ -28,6 +28,7 @@ class FoodPhraseParserTest {
         servingGrams = null,
         verified = 0L,
         isCustom = 0L,
+        macroCoverage = 15L,
     )
 
     private val catalog = listOf(

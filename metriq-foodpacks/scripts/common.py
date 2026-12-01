@@ -10,7 +10,7 @@ FIELDS = [
     "kcal", "protein", "fat", "carbs", "fiber", "sugar", "sodium",
     "saturatedFat", "transFat", "cholesterol", "potassium", "calcium",
     "iron", "magnesium", "zinc", "vitaminA", "vitaminC", "vitaminD",
-    "vitaminB12", "omega3", "servingLabel", "servingGrams",
+    "vitaminB12", "omega3", "servingLabel", "servingGrams", "source",
 ]
 
 MICRO_FIELDS = FIELDS[11:24]
@@ -54,7 +54,7 @@ def read_pack(path):
             row = {}
             for index, field in enumerate(FIELDS):
                 raw = cols[index] if index < len(cols) else ""
-                row[field] = number(raw) if field not in ("name", "brand", "category", "barcode", "servingLabel") else (raw or None)
+                row[field] = number(raw) if field not in ("name", "brand", "category", "barcode", "servingLabel", "source") else (raw or None)
             rows.append(row)
     return rows
 

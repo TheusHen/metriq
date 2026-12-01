@@ -4,6 +4,11 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val releaseStorePath = providers.environmentVariable("METRIQ_KEYSTORE_PATH").orNull
+val releaseStorePassword = providers.environmentVariable("METRIQ_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("METRIQ_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("METRIQ_KEY_PASSWORD").orNull
+
 android {
     namespace = "com.metriq.app"
     compileSdk = 36
@@ -16,9 +21,19 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = releaseStorePath?.let { file(it) }
+            storePassword = releaseStorePassword
+            keyAlias = releaseKeyAlias
+            keyPassword = releaseKeyPassword
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
@@ -38,6 +53,21 @@ android {
     lint {
         abortOnError = true
         error += "MissingTranslation"
+    }
+}
+
+tasks.configureEach {
+    if (name == "bundleRelease") doFirst {
+        val missing = buildList {
+            if (releaseStorePath.isNullOrBlank()) add("METRIQ_KEYSTORE_PATH")
+            else if (!file(releaseStorePath).isFile) add("keystore file at METRIQ_KEYSTORE_PATH")
+            if (releaseStorePassword.isNullOrBlank()) add("METRIQ_KEYSTORE_PASSWORD")
+            if (releaseKeyAlias.isNullOrBlank()) add("METRIQ_KEY_ALIAS")
+            if (releaseKeyPassword.isNullOrBlank()) add("METRIQ_KEY_PASSWORD")
+        }
+        if (missing.isNotEmpty()) {
+            throw GradleException("Cannot build a signed release. Configure: ${missing.joinToString()}")
+        }
     }
 }
 

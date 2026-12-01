@@ -17,7 +17,7 @@ class LogRepositoryTest {
         )
         store.logs.add("2026-03-10", 8, id, 100.0)
         // Legacy row with a non-ISO date must be skipped, not crash the dashboard.
-        store.db.metriqQueries.insertLogEntry("not-a-date", 8L, id, 100.0, 1.0, 0L)
+        store.logs.add("not-a-date", 8, id, 100.0)
 
         val intake = store.logs.dailyIntake()
         assertEquals(mapOf(LocalDate.of(2026, 3, 10) to 100.0), intake)
@@ -48,7 +48,7 @@ class LogRepositoryTest {
         val foodId = store.food.insertCustomFood(
             "Rice", null, 130.0, 3.0, 1.0, 28.0, null, null, null, null, null,
         )
-        store.db.metriqQueries.insertLogEntry("2026-05-02", 8L, foodId, 100.0, 1.0, 0L)
+        store.logs.add("2026-05-02", 8, foodId, 100.0)
         val logId = store.db.metriqQueries.logsForDate("2026-05-02").executeAsOne().id
         // Fresh notifier: the seed insert above must not be mistaken for the update event.
         val watcher = DataChangeNotifier()
@@ -59,6 +59,20 @@ class LogRepositoryTest {
         val event = withTimeout(1000) { watcher.events.first() }
         assertEquals(DataType.FOOD_LOG, event.type)
         assertEquals(200.0, logs.forDate("2026-05-02").single().grams, 0.0)
+    }
+
+    @Test
+    fun `editing a food does not rewrite nutrients already logged`() {
+        val store = newTestStore()
+        val id = store.food.insertCustomFood(
+            "Rice", null, 130.0, 3.0, 1.0, 28.0, null, null, null, null, null,
+        )
+        store.logs.add("2026-05-03", 8, id, 100.0)
+        store.food.updateCustomFood(id, "Rice", null, 200.0, 4.0, 2.0, 40.0, null, null, null, null, null)
+
+        val item = store.logs.forDate("2026-05-03").single()
+        assertEquals(130.0, item.calories, 0.0)
+        assertEquals(3.0, item.protein, 0.0)
     }
 
     @Test

@@ -53,6 +53,7 @@ def _convert_wide(path, mapping, limit=None):
         row = {field: None for field in FIELDS}
         row.update({
             "name": name,
+            "source": "USDA FoodData Central (SR Legacy)",
             "brand": (item.get("brand_name") or item.get("brandOwner") or "").strip() or None,
             "category": (item.get("food_category") or item.get("fdc_category") or "").strip() or None,
             "barcode": (item.get("gtin") or item.get("upc") or "").strip() or None,
@@ -89,6 +90,7 @@ def _convert_normalized(food_path, nutrient_path, mapping, limit=None):
         row = {field: None for field in FIELDS}
         row.update({
             "name": name,
+            "source": "USDA FoodData Central",
             "brand": (item.get("brand_name") or "").strip() or None,
             "category": (item.get("food_category_id") or "").strip() or None,
             "barcode": (item.get("gtin") or "").strip() or None,

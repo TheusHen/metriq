@@ -48,10 +48,11 @@ sealed class PackValidation {
     data class Invalid(val reason: String) : PackValidation()
 }
 
-/** Pure, network-free checks for the 26-column pack TSV format. */
+/** Pure, network-free checks for the backward-compatible 26/27-column pack TSV format. */
 object FoodPackValidator {
 
-    const val COLUMN_COUNT = 26
+    const val LEGACY_COLUMN_COUNT = 26
+    const val COLUMN_COUNT = 27
 
     fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
@@ -80,8 +81,8 @@ object FoodPackValidator {
         val lines = tsv.lineSequence().filter { it.isNotBlank() }.toList()
         lines.forEachIndexed { index, line ->
             val columns = line.split('\t')
-            if (columns.size != COLUMN_COUNT) {
-                return PackValidation.Invalid("Row $index has ${columns.size} columns; expected $COLUMN_COUNT")
+            if (columns.size !in LEGACY_COLUMN_COUNT..COLUMN_COUNT) {
+                return PackValidation.Invalid("Row $index has ${columns.size} columns; expected 26 or 27")
             }
             if (index == 0 && hasHeaderRow(columns)) {
                 hasHeader = true

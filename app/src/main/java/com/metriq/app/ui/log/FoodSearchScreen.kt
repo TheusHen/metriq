@@ -355,6 +355,12 @@ fun FoodSearchScreen(
                 }
 
                 SearchField(query, { query = it }, Modifier.fillMaxWidth())
+                Text(
+                    stringResource(R.string.search_online_privacy),
+                    style = MaterialTheme.typography.caption,
+                    color = MetriqColors.ink3,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
                 if (searching) {
                     Spacer(Modifier.height(6.dp))
                     LinearProgressIndicator(
@@ -741,7 +747,11 @@ private fun ResultRows(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             FoodRow(
                 name = food.name,
-                meta = macroMeta(food.calories, food.protein, food.carbs, food.fat),
+                meta = buildString {
+                    append(macroMeta(food.calories, food.protein, food.carbs, food.fat))
+                    food.source?.takeIf { it.isNotBlank() }?.let { append(" · ").append(it) }
+                    if (food.macroCoverage != 15) append(" · ").append(stringResource(R.string.food_partial_data))
+                },
                 icon = foodCategoryKey(food.name, food.category),
                 onClick = { onToggle(food) },
                 modifier = Modifier

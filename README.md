@@ -17,7 +17,7 @@
 
 ## The idea
 
-Most nutrition apps ask for an account, send your data to a server, and calculate your targets with a generic formula nobody can inspect. **Metriq does the opposite**: everything happens on your phone. No login, no backend, no telemetry — and the math is open for audit.
+Most nutrition apps ask for an account, send your data to a server, and calculate your targets with a generic formula nobody can inspect. **Metriq keeps your profile and diary on your phone**. No login, no Metriq backend, no telemetry — and the math is open for audit. Food searches can send the search term to Open Food Facts, as disclosed in the app.
 
 You say **what you want to achieve and by when**. Metriq figures out the rest: your real expenditure from the calories you eat and your weight trend, turns your deadline into daily calories, builds your macros, and warns you when the requested pace is too aggressive. Weigh yourself once a week instead of every day? The calculation stays correct.
 
@@ -48,7 +48,7 @@ You say **what you want to achieve and by when**. Metriq figures out the rest: y
 
 - Weight trend → expenditure → weekly budget → macros, all from local data.
 - Offline food search, barcode, label OCR and on-device photo labeling.
-- Hourly food log, custom foods, simple recipes, quick add and voice logging.
+- Food search over 7,800 offline USDA records plus live Open Food Facts search/barcodes, source labels, food log, custom foods, recipes, quick add and voice logging.
 - Profile, weekly check-in, CSV export and a **Data** screen with 10 metrics, filters and scrubbing.
 - Micronutrients with DRI (including female values), body measurements, progress photos, cycle tracking, habits with streaks, steps and water.
 - Health Connect read **and opt-in meal/nutrient write**, periodic background sync, Hevy (read), historical backfill and daily reminders.
@@ -67,7 +67,7 @@ You say **what you want to achieve and by when**. Metriq figures out the rest: y
 | Backup | ✅ full local JSON export / restore, no cloud |
 | License | AGPL-3.0 |
 
-The app declares INTERNET only for opt-in integrations (Hevy, online food search, model downloads). The core works fully offline.
+The app declares INTERNET for online food search, Hevy, and optional model downloads. Food search sends the entered term to Open Food Facts automatically; profile, diary, and goals remain local. The core works offline. See the [privacy policy](docs/PRIVACY.md).
 
 ## Getting started
 

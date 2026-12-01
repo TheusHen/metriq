@@ -5,7 +5,7 @@ Dados de alimentos para o Metriq, processados de fontes abertas.
 - **USDA FoodData Central** — CC0
 - **Open Food Facts** — ODbL (atribuição obrigatória; dados derivados também ODbL)
 
-O app sempre funciona com o pack base embutido. Packs extras são opcionais.
+O app funciona offline com cerca de 7.800 alimentos do USDA SR Legacy e os produtos com código de barras do seed original. Packs extras são opcionais. Os packs de 27 colunas incluem a fonte nutricional; o formato legado de 26 colunas continua aceito.
 
 ## Formato
 
@@ -13,7 +13,7 @@ Ver `schema/pack_format.md`.
 
 IDs de nutrientes mapeados (em `scripts/process_usda.py`, `scripts/convert_expanded.py`
 e `config/usda_nutrients.yaml`) precisam corresponder a colunas de `common.FIELDS`.
-Fósforo (USDA/FDC id 1091) **não é rastreado**: o pack de 26 colunas não tem esse
+Fósforo (USDA/FDC id 1091) **não é rastreado**: o pack não tem coluna para esse
 campo e adicioná-lo exigiria migrar também o parser do app. Qualquer mapeamento
 para um campo inexistente é descartado silenciosamente por `write_pack`; o teste
 `tests/test_mapping_fields.py` guarda isso.
@@ -27,9 +27,13 @@ python scripts/merge_packs.py --inputs packs/base.tsv packs/off-global.tsv --out
 python scripts/generate_manifest.py --packs packs --out packs/manifest.json
 ```
 
+## Pack offline embutido
+
+`python scripts/build_offline_pack.py` baixa o SR Legacy público do USDA FoodData Central, converte os registros com dados completos de macros, combina com os alimentos seed e gera até 10.200 linhas dentro do limite de 2 MB, com a proveniência na coluna final. O download não requer API key; a fonte é o arquivo oficial de abril de 2018. O app atualiza a seed por migração lógica e importa em lotes em segundo plano para não bloquear a abertura da interface.
+
 ## Pack embutido expandido
 
-Gera `core-data/src/main/assets/foods.tsv` (26 colunas) a partir de USDA FoodData
+Gera `core-data/src/main/assets/foods.tsv` (27 colunas) a partir de USDA FoodData
 Central (Foundation / SR Legacy / Branded) e de uma amostra do Open Food Facts:
 
 ```bash

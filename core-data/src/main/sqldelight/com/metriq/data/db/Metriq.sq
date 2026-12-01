@@ -44,7 +44,8 @@ CREATE TABLE food (
   servingLabel TEXT,
   servingGrams REAL,
   verified INTEGER NOT NULL DEFAULT 0,
-  isCustom INTEGER NOT NULL DEFAULT 0
+  isCustom INTEGER NOT NULL DEFAULT 0,
+  macroCoverage INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE UNIQUE INDEX food_barcode ON food(barcode) WHERE barcode IS NOT NULL;
@@ -60,7 +61,13 @@ CREATE TABLE logEntry (
   foodId INTEGER NOT NULL REFERENCES food(id),
   grams REAL NOT NULL,
   servings REAL NOT NULL DEFAULT 1,
-  createdAt INTEGER NOT NULL
+  createdAt INTEGER NOT NULL,
+  caloriesPer100 REAL,
+  proteinPer100 REAL,
+  fatPer100 REAL,
+  carbsPer100 REAL,
+  loggedName TEXT,
+  loggedBrand TEXT
 );
 
 CREATE INDEX logEntry_date ON logEntry(date);
@@ -209,21 +216,24 @@ countFood:
 SELECT COUNT(*) AS count FROM food;
 
 insertFood:
-INSERT INTO food(source, sourceId, barcode, name, brand, category, iconId, calories, protein, fat, carbs, fiber, sugar, sodium, servingLabel, servingGrams, verified, isCustom)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO food(source, sourceId, barcode, name, brand, category, iconId, calories, protein, fat, carbs, fiber, sugar, sodium, servingLabel, servingGrams, verified, isCustom, macroCoverage)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 insertOnlineFood:
-INSERT INTO food(source, sourceId, barcode, name, brand, category, iconId, calories, protein, fat, carbs, fiber, sugar, sodium, servingLabel, servingGrams, verified, isCustom)
-VALUES ('online', ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, NULL, NULL, NULL, ?, ?, 0, 0);
+INSERT INTO food(source, sourceId, barcode, name, brand, category, iconId, calories, protein, fat, carbs, fiber, sugar, sodium, servingLabel, servingGrams, verified, isCustom, macroCoverage)
+VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, NULL, NULL, NULL, ?, ?, 0, 0, ?);
 
 foodByNameBrand:
 SELECT * FROM food WHERE name = ? AND COALESCE(brand, '') = ? LIMIT 1;
+
+updateSeedFoodMetadata:
+UPDATE food SET source = ?, brand = ? WHERE id = ? AND isCustom = 0 AND source = 'base';
 
 recentFood:
 SELECT * FROM food ORDER BY id DESC LIMIT ?;
 
 firstFoods:
-SELECT * FROM food WHERE source = 'base' ORDER BY id ASC LIMIT ?;
+SELECT * FROM food WHERE isCustom = 0 ORDER BY id ASC LIMIT ?;
 
 selectAllFoodIds:
 SELECT id, name, brand, category FROM food ORDER BY id;
@@ -235,8 +245,8 @@ foodById:
 SELECT * FROM food WHERE id = ?;
 
 insertCustomFood:
-INSERT INTO food(source, sourceId, barcode, name, brand, category, iconId, calories, protein, fat, carbs, fiber, sugar, sodium, servingLabel, servingGrams, verified, isCustom)
-VALUES ('custom', NULL, NULL, ?, ?, 'custom', NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1);
+INSERT INTO food(source, sourceId, barcode, name, brand, category, iconId, calories, protein, fat, carbs, fiber, sugar, sodium, servingLabel, servingGrams, verified, isCustom, macroCoverage)
+VALUES ('custom', NULL, NULL, ?, ?, 'custom', NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 15);
 
 -- isCustom guard: a seed/online row must never be overwritten by the custom-food editor.
 updateCustomFood:
@@ -246,7 +256,10 @@ WHERE id = ? AND isCustom = 1;
 
 -- log
 insertLogEntry:
-INSERT INTO logEntry(date, hour, foodId, grams, servings, createdAt) VALUES (?, ?, ?, ?, ?, ?);
+INSERT INTO logEntry(date, hour, foodId, grams, servings, createdAt,
+  caloriesPer100, proteinPer100, fatPer100, carbsPer100, loggedName, loggedBrand)
+SELECT ?, ?, food.id, ?, ?, ?, food.calories, food.protein, food.fat, food.carbs, food.name, food.brand
+FROM food WHERE food.id = ?;
 
 deleteLogEntry:
 DELETE FROM logEntry WHERE id = ?;
@@ -257,20 +270,25 @@ UPDATE logEntry SET grams = ? WHERE id = ?;
 logsForDate:
 SELECT logEntry.id AS id, logEntry.date AS date, logEntry.hour AS hour,
        logEntry.grams AS grams, logEntry.servings AS servings,
-       food.id AS foodId, food.name AS name, food.brand AS brand, food.iconId AS iconId,
-       food.calories AS calories, food.protein AS protein, food.fat AS fat, food.carbs AS carbs
+       food.id AS foodId, food.iconId AS iconId,
+       COALESCE(logEntry.caloriesPer100, food.calories) AS calories,
+       COALESCE(logEntry.proteinPer100, food.protein) AS protein,
+       COALESCE(logEntry.fatPer100, food.fat) AS fat,
+       COALESCE(logEntry.carbsPer100, food.carbs) AS carbs,
+       COALESCE(logEntry.loggedName, food.name) AS name,
+       COALESCE(logEntry.loggedBrand, food.brand) AS brand
 FROM logEntry JOIN food ON food.id = logEntry.foodId
 WHERE logEntry.date = ? ORDER BY logEntry.hour ASC, logEntry.id ASC;
 
 copyLogToDate:
-INSERT INTO logEntry(date, hour, foodId, grams, servings, createdAt)
-SELECT ?, hour, foodId, grams, servings, ? FROM logEntry WHERE date = ?;
+INSERT INTO logEntry(date, hour, foodId, grams, servings, createdAt, caloriesPer100, proteinPer100, fatPer100, carbsPer100, loggedName, loggedBrand)
+SELECT ?, hour, foodId, grams, servings, ?, caloriesPer100, proteinPer100, fatPer100, carbsPer100, loggedName, loggedBrand FROM logEntry WHERE date = ?;
 
 deleteLogsForDate:
 DELETE FROM logEntry WHERE date = ?;
 
 dailyIntake:
-SELECT logEntry.date AS date, SUM(food.calories * logEntry.grams / 100.0 * logEntry.servings) AS kcal
+SELECT logEntry.date AS date, SUM(COALESCE(logEntry.caloriesPer100, food.calories) * logEntry.grams / 100.0 * logEntry.servings) AS kcal
 FROM logEntry JOIN food ON food.id = logEntry.foodId
 GROUP BY logEntry.date ORDER BY date;
 

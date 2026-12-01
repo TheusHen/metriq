@@ -30,11 +30,12 @@ TSV com cabeçalho opcional. Colunas, nesta ordem:
 | 23 | omega3 | g |
 | 24 | servingLabel | — |
 | 25 | servingGrams | g |
+| 26 | source | proveniência da fonte dos nutrientes |
 
-Campos vazios significam "desconhecido". O app trata como 0 ao somar, mas nunca afirma que o valor foi medido.
+Campos vazios significam "desconhecido". O app preserva a cobertura de kcal/proteína/gordura/carboidrato e identifica dados parciais na busca; valores ausentes não devem ser tratados como medições de zero.
 
-Fósforo não é rastreado: não existe coluna para ele neste formato de 26 colunas, e
+Fósforo não é rastreado: não existe coluna para ele neste formato de 27 colunas, e
 os conversores USDA/FDC não mapeiam o nutriente 1091. Mapeá-lo exigiria uma
 migração do schema e do parser do app.
 
-Packs legados de 12 colunas (sem barcode e micros) ainda são aceitos pelo app.
+Packs legados com 26 colunas (sem fonte explícita) continuam aceitos pelo importador. O leitor da seed embutida também mantém compatibilidade com os antigos packs de 12 colunas.

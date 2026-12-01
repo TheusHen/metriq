@@ -122,8 +122,8 @@ object OpenFoodFactsLookup {
             // Single insert including the barcode: no barcodeless row can be left behind.
             val id = try {
                 store.db.metriqQueries.insertFood(
-                    source = "custom",
-                    sourceId = null,
+                    source = "Open Food Facts",
+                    sourceId = normalized,
                     barcode = normalized,
                     name = parsed.name,
                     brand = parsed.brand,
@@ -139,7 +139,11 @@ object OpenFoodFactsLookup {
                     servingLabel = parsed.servingLabel,
                     servingGrams = parsed.servingGrams,
                     verified = 0L,
-                    isCustom = 1L,
+                    isCustom = 0L,
+                    macroCoverage = (1 or
+                        (if (n.number("proteins_100g", "proteins_value", "proteins") != null) 2 else 0) or
+                        (if (n.number("fat_100g", "fat_value", "fat") != null) 4 else 0) or
+                        (if (n.number("carbohydrates_100g", "carbohydrates_value", "carbohydrates") != null) 8 else 0)).toLong(),
                 )
                 store.food.byBarcode(normalized)?.id
                     ?: return@withContext LookupOutcome.Error("Could not save product: barcode not found")

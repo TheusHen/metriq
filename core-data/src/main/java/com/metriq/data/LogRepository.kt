@@ -48,7 +48,10 @@ class LogRepository(private val db: MetriqDatabase, private val notifier: DataCh
         require(foodId > 0) {
             "foodId must be a real database row id ($foodId); call FoodRepository.materialize(hit) before logging"
         }
-        db.metriqQueries.insertLogEntry(date, hour.toLong(), foodId, grams, servings, System.currentTimeMillis())
+        require(db.metriqQueries.foodById(foodId).executeAsOneOrNull() != null) {
+            "foodId does not exist ($foodId)"
+        }
+        db.metriqQueries.insertLogEntry(date, hour.toLong(), grams, servings, System.currentTimeMillis(), foodId)
         notifier?.notify(DataType.FOOD_LOG)
     }
 

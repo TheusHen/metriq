@@ -57,10 +57,14 @@ def read_seed_pack(path):
             row = blank_row()
             if len(cols) >= 26:
                 for index, field in enumerate(FIELDS):
-                    value = cols[index]
+                    value = cols[index] if index < len(cols) else ""
                     row[field] = value or None if field in (
-                        "name", "brand", "category", "barcode", "servingLabel"
+                        "name", "brand", "category", "barcode", "servingLabel", "source"
                     ) else number(value)
+                row["source"] = row["source"] or (
+                    "Open Food Facts" if str(row.get("brand") or "").upper() == "OFF"
+                    else "Metriq seed (source unspecified)"
+                )
             else:
                 row.update({
                     "name": cols[0].strip(),
@@ -75,6 +79,8 @@ def read_seed_pack(path):
                     "sodium": number(cols[9]),
                     "servingLabel": cols[10].strip() or None,
                     "servingGrams": number(cols[11]) if len(cols) > 11 else None,
+                    "source": "Open Food Facts" if cols[1].strip().upper() == "OFF"
+                    else "Metriq seed (source unspecified)",
                 })
             if row["kcal"] is None:
                 continue
@@ -108,6 +114,7 @@ def usda_item_to_row(item, mapping=None):
     row = blank_row()
     row.update({
         "name": name,
+        "source": "USDA FoodData Central",
         "brand": _text(item, "brandName", "brand_name", "brandOwner"),
         "category": _text(item, "foodCategory", "food_category"),
         "barcode": _text(item, "gtin", "upc"),
@@ -182,6 +189,7 @@ def off_item_to_row(item):
     row = blank_row()
     row.update({
         "name": name,
+        "source": "Open Food Facts",
         "brand": _text(item, "brands", "brand"),
         "category": category or None,
         "barcode": _text(item, "code", "barcode"),
@@ -231,25 +239,27 @@ def estimated_size(rows):
     )
 
 
-def validate(rows, max_bytes=2_000_000, min_rows=100):
+def validate(rows, max_bytes=2_000_000, min_rows=100, require_barcode=True):
     """Return an error string, or ``None`` when the pack is safe to ship."""
     if len(rows) < min_rows:
         return "only %d foods (need >= %d)" % (len(rows), min_rows)
     size = estimated_size(rows)
     if size > max_bytes:
         return "pack would be %d bytes (limit %d)" % (size, max_bytes)
-    if not any(row.get("barcode") for row in rows):
+    if require_barcode and not any(row.get("barcode") for row in rows):
         return "no barcoded products in pack"
     return None
 
 
-def write_if_valid(rows, path, max_bytes=2_000_000, min_rows=100):
+def write_if_valid(rows, path, max_bytes=2_000_000, min_rows=100, require_barcode=True):
     """Atomically replace ``path`` only after the generated pack validates.
 
     A failed or partial generation therefore never destroys the bundled asset.
     """
     path = Path(path)
-    error = validate(rows, max_bytes=max_bytes, min_rows=min_rows)
+    error = validate(
+        rows, max_bytes=max_bytes, min_rows=min_rows, require_barcode=require_barcode,
+    )
     if error:
         raise ValueError("refusing to overwrite %s: %s" % (path, error))
 
