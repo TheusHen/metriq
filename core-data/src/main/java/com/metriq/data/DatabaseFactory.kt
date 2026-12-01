@@ -43,7 +43,7 @@ object DatabaseFactory {
     private const val MICROS_SQL =
         "CREATE TABLE IF NOT EXISTS foodMicros(foodId INTEGER PRIMARY KEY REFERENCES food(id), json TEXT NOT NULL)"
 
-    fun create(context: Context): MetriqStore {
+    fun create(context: Context, seedFoods: Boolean = true): MetriqStore {
         val driver: SqlDriver = AndroidSqliteDriver(
             MetriqSchema,
             context,
@@ -66,9 +66,11 @@ object DatabaseFactory {
         driver.execute(null, MICROS_SQL, 0)
 
         val store = MetriqStore(MetriqDatabase(driver), driver, DataChangeNotifier(), context)
-        store.food.seedIfNeeded(
-            context.assets.open("foods.tsv").bufferedReader().use { it.readText() },
-        )
+        if (seedFoods) {
+            store.food.seedIfNeeded(
+                context.assets.open("foods.tsv").bufferedReader().use { it.readText() },
+            )
+        }
         return store
     }
 }

@@ -17,6 +17,9 @@ internal object GoalOverrideCodec {
                 // Backward compatibility: legacy JSON predates this field, so a missing
                 // value must decode to a manual (fixed) goal.
                 followExpenditure = json.optBoolean("followExpenditure", false),
+                proteinG = json.optInt("proteinG", -1).takeIf { json.has("proteinG") && it >= 0 },
+                fatG = json.optInt("fatG", -1).takeIf { json.has("fatG") && it >= 0 },
+                carbG = json.optInt("carbG", -1).takeIf { json.has("carbG") && it >= 0 },
             ).takeIf { it.dailyKcal > 0 }
         }.getOrNull()
     }
@@ -27,5 +30,8 @@ internal object GoalOverrideCodec {
         put("weeks", goal.weeks ?: JSONObject.NULL)
         put("reason", goal.reason.orEmpty())
         put("followExpenditure", goal.followExpenditure)
+        goal.proteinG?.let { put("proteinG", it) }
+        goal.fatG?.let { put("fatG", it) }
+        goal.carbG?.let { put("carbG", it) }
     }.toString()
 }

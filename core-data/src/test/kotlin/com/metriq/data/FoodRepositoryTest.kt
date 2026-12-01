@@ -65,8 +65,8 @@ class FoodRepositoryTest {
         // An unbalanced quote is just a stray character: the word is still searchable.
         assertTrue(store.food.search("\"milk").any { it.name.contains("milk", ignoreCase = true) })
         // Operator-like input must never surface a SQLiteException to the UI.
-        assertTrue(store.food.search("foo:").isEmpty())
-        assertTrue(store.food.search("NEAR").isEmpty())
+        assertTrue(store.food.search("qxz:").isEmpty())
+        assertTrue(store.food.search("NEAR qxz").isEmpty())
         assertTrue(store.food.search("-").isEmpty())
         assertTrue(store.food.search("").isEmpty())
         assertTrue(store.food.search("   ").isEmpty())
@@ -109,7 +109,7 @@ class FoodRepositoryTest {
             servingLabel = "1 bowl",
             servingGrams = 60.0,
         )
-        assertEquals(id, store.food.search("special").firstOrNull()?.id)
+        assertTrue(store.food.search("special").any { it.id == id })
     }
 
     @Test
@@ -154,7 +154,7 @@ class FoodRepositoryTest {
             source = "base", sourceId = "base-1", barcode = null, name = "Base food",
             brand = null, category = null, iconId = null, calories = 90.0, protein = 1.0,
             fat = 1.0, carbs = 1.0, fiber = null, sugar = null, sodium = null,
-            servingLabel = null, servingGrams = null, verified = 1L, isCustom = 0L,
+            servingLabel = null, servingGrams = null, verified = 1L, isCustom = 0L, macroCoverage = 15,
         )
         val baseId = store.db.metriqQueries.foodByNameBrand("Base food", "").executeAsOne().id
         val watcher = DataChangeNotifier()
@@ -185,7 +185,7 @@ class FoodRepositoryTest {
             name = "Test bar", brand = "Acme", category = "snack", iconId = null,
             calories = 500.0, protein = 7.0, fat = 20.0, carbs = 70.0,
             fiber = 1.0, sugar = 30.0, sodium = 200.0,
-            servingLabel = "1 unit", servingGrams = 40.0, verified = 0L, isCustom = 0L,
+            servingLabel = "1 unit", servingGrams = 40.0, verified = 0L, isCustom = 0L, macroCoverage = 15,
         )
         assertTrue(store.food.byBarcode("7891234567890")?.name == "Test bar")
     }

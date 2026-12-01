@@ -16,7 +16,7 @@ import com.metriq.data.db.MetriqDatabase
 object MetriqMigrations {
 
     /** Schema version 1 is the legacy, unversioned database. */
-    const val VERSION = 4L
+    const val VERSION = 6L
 
     /** Maps the version being upgraded FROM to the SQL applied on the way to the next version. */
     private val STEPS: Map<Long, List<String>> = mapOf(
@@ -37,10 +37,31 @@ object MetriqMigrations {
             "CREATE INDEX IF NOT EXISTS habitLog_date ON habitLog(date)",
             "CREATE INDEX IF NOT EXISTS food_name_lower ON food(lower(name))",
         ),
+        4L to listOf(
+            "ALTER TABLE logEntry ADD COLUMN caloriesPer100 REAL",
+            "ALTER TABLE logEntry ADD COLUMN proteinPer100 REAL",
+            "ALTER TABLE logEntry ADD COLUMN fatPer100 REAL",
+            "ALTER TABLE logEntry ADD COLUMN carbsPer100 REAL",
+            "ALTER TABLE logEntry ADD COLUMN loggedName TEXT",
+            "ALTER TABLE logEntry ADD COLUMN loggedBrand TEXT",
+        ),
+        5L to listOf("ALTER TABLE food ADD COLUMN macroCoverage INTEGER NOT NULL DEFAULT 0"),
     )
 
     fun migrate(oldVersion: Long, newVersion: Long, exec: (String) -> Unit) {
-        (oldVersion until newVersion).forEach { from -> STEPS[from]?.forEach(exec) }
+        (oldVersion until newVersion).forEach { from ->
+            STEPS[from]?.forEach { sql ->
+                try {
+                    exec(sql)
+                } catch (error: Exception) {
+                    // SQLite has no portable ADD COLUMN IF NOT EXISTS. Duplicate
+                    // upgrades are supported, but unrelated migration failures must surface.
+                    if (!sql.startsWith("ALTER TABLE") ||
+                        !error.message.orEmpty().contains("duplicate column name", ignoreCase = true)
+                    ) throw error
+                }
+            }
+        }
     }
 }
 

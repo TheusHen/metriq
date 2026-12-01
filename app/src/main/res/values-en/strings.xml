@@ -112,6 +112,7 @@
     <string name="search_suggestions">Suggestions for %1$s</string>
     <string name="search_latest">Most recent</string>
     <string name="search_result_count">%1$d results</string>
+    <string name="food_partial_data">partial data</string>
     <string name="search_empty">No food found. Try another name or create a custom food.</string>
     <string name="search_log">Log</string>
     <string name="search_log_many">Log %1$d · %2$s kcal</string>
@@ -309,10 +310,14 @@
     <string name="micro_no_data">No data logged for this nutrient</string>
     <string name="goal_editor_back">Back to suggested</string>
     <string name="goal_editor_kcal">Calorie goal (kcal/day)</string>
+    <string name="goal_editor_protein">Protein (g)</string>
+    <string name="goal_editor_fat">Fat (g)</string>
+    <string name="goal_editor_carbs">Carbohydrates (g)</string>
+    <string name="goal_editor_follow_expenditure">Recalculate goal as expenditure changes</string>
     <string name="goal_editor_weight">Target weight (kg, optional)</string>
     <string name="goal_editor_weeks">Weeks (optional)</string>
     <string name="goal_editor_before">Before: %1$s kcal/day → After: %2$s kcal/day</string>
-    <string name="goal_editor_macros">Macros are recalculated automatically from the new goal.</string>
+    <string name="goal_editor_macros">Enter a macro to pin it; blank fields use the calculated value.</string>
     <string name="goal_editor_minor">Under 18: the app suggests up to a 10% deficit, but you can adjust. Ask a guardian.</string>
     <string name="goal_editor_apply">Apply goal</string>
     <string name="goal_editor_suggested">Suggested for your profile: %1$s kcal/day</string>
@@ -323,7 +328,7 @@
     <string name="integrations_import_note">Only empty days are filled — existing entries are never overwritten.</string>
     <string name="integrations_available">Available and planned</string>
     <string name="integrations_unavailable">Not available in this version</string>
-    <string name="integrations_privacy">Privacy: readings stay on this device. Nothing is sent, no account is created, no telemetry.</string>
+    <string name="integrations_privacy">Health data stays on this device; food searches send the query to Open Food Facts.</string>
     <string name="integrations_open">Open &gt;</string>
     <string name="settings_title">Settings</string>
     <string name="settings_subtitle">Saved on this device</string>
@@ -336,7 +341,8 @@
     <string name="settings_advanced_info">Show detailed metrics in Analytics</string>
     <string name="settings_data">Data and privacy</string>
     <string name="settings_local">Saved locally</string>
-    <string name="settings_privacy">Everything stays on this device - no account, no server, no telemetry.</string>
+    <string name="settings_privacy">Personal data stays on this device; no Metriq account or server. Online food search sends terms to Open Food Facts.</string>
+    <string name="settings_privacy_policy">Read privacy policy</string>
     <string name="settings_widget_update">Widget update</string>
     <string name="settings_widget_minutes">Minutes between widget updates - you may need to restart the app.</string>
     <string name="settings_hevy">Hevy integration</string>
@@ -469,7 +475,8 @@
     <string name="daily_goal">Daily goal</string>
     <string name="onboarding_minor_title">You are under 18</string>
     <string name="onboarding_minor_info">Under 18 we adapt the maths to your age and show warnings. You can adjust the goal; a guardian confirms the plan at the end.</string>
-    <string name="onboarding_privacy_info">A meal and weight log that lives on your device. No account, no server, no telemetry.</string>
+    <string name="onboarding_privacy_info">Your log stays on your device, with no Metriq account or server. Online food search sends terms to Open Food Facts.</string>
+    <string name="search_online_privacy">Automatic search: the query is sent to Open Food Facts.</string>
     <string name="onboarding_height">Height (cm)</string>
     <string name="onboarding_weight">Weight (kg)</string>
     <string name="onboarding_body_fat">Body fat (%)</string>

@@ -471,7 +471,8 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
             profile = effectiveProfile,
             signal = trainingSignal,
             recentSignals = recentSignals,
-            enabled = AppSettings.bool(AppSettings.ADAPTIVE_MACROS),
+            enabled = AppSettings.bool(AppSettings.ADAPTIVE_MACROS) &&
+                GoalStore.read()?.let { it.proteinG == null && it.fatG == null && it.carbG == null } != false,
         )
         val macros = adaptation.targets
 

@@ -126,6 +126,7 @@ def convert(path, out, limit=None, filters_path=None):
             row = {field: None for field in FIELDS}
             row.update({
                 "name": name,
+                "source": "Open Food Facts",
                 "brand": (item.get("brands") or "").strip() or None,
                 "category": category or None,
                 "barcode": (item.get("code") or "").strip() or None,

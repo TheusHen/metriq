@@ -33,14 +33,19 @@ class FoodPackTest {
     }
 
     @Test
-    fun `validator enforces 26 columns, non-empty rows and header sniff`() {
+    fun `validator accepts legacy and source-attributed rows and rejects malformed width`() {
         val valid = assertIs<PackValidation.Valid>(FoodPackValidator.validate(pack()))
         assertEquals(2, valid.rowCount)
         assertTrue(valid.hasHeader)
 
+        val attributed = row("Source food").toMutableList().apply {
+            add("USDA FoodData Central SR Legacy (April 2018)")
+        }.joinToString("\t")
+        assertIs<PackValidation.Valid>(FoodPackValidator.validate(attributed))
+
         val short = row("Short").dropLast(1).joinToString("\t")
         val invalid = assertIs<PackValidation.Invalid>(FoodPackValidator.validate(short))
-        assertTrue(invalid.reason.contains("26"), invalid.reason)
+        assertTrue(invalid.reason.contains("26 or 27"), invalid.reason)
 
         val empty = assertIs<PackValidation.Invalid>(FoodPackValidator.validate(""))
         assertTrue(empty.reason.isNotBlank())

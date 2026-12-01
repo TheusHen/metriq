@@ -31,6 +31,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -237,15 +238,25 @@ fun DataSettingsScreen(
                 Spacer(Modifier.height(Spacing.xl))
 
                 // ---------------------------------------------------------------- Data & privacy
-                SectionHeader(title = "Dados e privacidade")
+                SectionHeader(title = stringResource(R.string.settings_data))
                 Spacer(Modifier.height(Spacing.sm))
                 Panel(Modifier.fillMaxWidth()) {
+                    val uriHandler = LocalUriHandler.current
                     Text(
-                        "Tudo fica neste dispositivo — sem conta, sem servidor, sem telemetria.",
+                        stringResource(R.string.settings_privacy),
                         style = MaterialTheme.typography.caption,
                         color = MetriqColors.ink2,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(Spacing.xs))
+                    Text(
+                        stringResource(R.string.settings_privacy_policy),
+                        modifier = Modifier.clickable {
+                            uriHandler.openUri("https://github.com/TheusHen/metriq/blob/main/docs/PRIVACY.md")
+                        },
+                        style = MaterialTheme.typography.caption,
+                        color = MetriqColors.accent,
                     )
                     Spacer(Modifier.height(Spacing.md))
                     MetriqButton(

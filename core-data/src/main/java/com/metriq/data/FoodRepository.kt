@@ -21,6 +21,9 @@ data class FoodHit(
     val servingGrams: Double?,
     /** Barcode from the upstream provider when available; optional for source compatibility. */
     val barcode: String? = null,
+    val source: String? = null,
+    /** Bit 0..3 indicate known kcal, protein, fat and carbohydrate values. */
+    val macroCoverage: Int = 15,
 )
 
 /**
@@ -38,41 +41,67 @@ class FoodRepository(
         const val ONLINE_CACHE_KEY = "food_online_cache_v1"
         const val ONLINE_CACHE_MAX = 200
         const val ONLINE_HIT_LIMIT = 40
+        private const val SEED_BATCH_SIZE = 250
         /** Dedicated completion marker: an interrupted seed leaves it unset and is retried. */
-        const val SEED_MARKER_KEY = "foods_seeded_v1"
+        const val SEED_MARKER_KEY = "foods_seeded_v2"
     }
 
     fun count(): Long = db.metriqQueries.countFood().executeAsOne()
 
     fun seedIfNeeded(assetText: String) {
-        if (db.metriqQueries.settingValue(SEED_MARKER_KEY).executeAsOneOrNull() != null) return
-        db.transaction {
-            seedRows(assetText)
-            // Written last, inside the same transaction: a crash before commit leaves
-            // both the marker and all inserts rolled back, so the next launch retries.
-            db.metriqQueries.setSetting(SEED_MARKER_KEY, "1")
+        synchronized(db) {
+            if (db.metriqQueries.settingValue(SEED_MARKER_KEY).executeAsOneOrNull() != null) return
+            val rows = assetText.lineSequence()
+                .map { it.split('\t') }
+                .filter { it.size >= 11 && it[0].isNotBlank() }
+                .filterNot { isHeaderRow(it) }
+                .toList()
+            rows.chunked(SEED_BATCH_SIZE).forEach { batch ->
+                db.transaction { seedRows(batch) }
+            }
+            // The marker commits only after every batch. A retry after process death
+            // skips committed rows by name and brand, then resumes safely.
+            db.transaction { db.metriqQueries.setSetting(SEED_MARKER_KEY, "1") }
         }
+        notifier?.notify(DataType.FOOD_LOG)
     }
 
     private fun seedRows(assetText: String) {
-        assetText.lineSequence()
+        val rows = assetText.lineSequence()
             .map { it.split('\t') }
             .filter { it.size >= 11 && it[0].isNotBlank() }
             .filterNot { isHeaderRow(it) }
-            .forEach { cols ->
+            .toList()
+        seedRows(rows)
+    }
+
+    private fun seedRows(rows: List<List<String>>) {
+        rows.forEach { cols ->
                 val name = cols[0]
-                val brand = cols[1].ifBlank { null }
+                val extended = cols.size >= 26
+                val source = cols.getOrNull(26)?.ifBlank { null } ?: "bundled food data"
+                val barcode = if (extended) cols[3].ifBlank { null } else null
+                val rawBrand = cols[1].ifBlank { null }
+                val brand = rawBrand?.takeUnless {
+                    source == "Open Food Facts" && it.equals("OFF", ignoreCase = true)
+                }
                 // Idempotent per row: if a previous attempt already wrote this food,
                 // skip it instead of creating a duplicate (custom foods are never touched).
-                if (db.metriqQueries.foodByNameBrand(name, brand.orEmpty()).executeAsOneOrNull() != null) {
+                val existing = barcode?.let { db.metriqQueries.foodByBarcode(it).executeAsOneOrNull() }
+                    ?: db.metriqQueries.foodByNameBrand(name, brand.orEmpty()).executeAsOneOrNull()
+                if (existing != null) {
+                    // One-time upgrade of rows seeded by the old 26-column pack. Keep
+                    // user edits/custom rows intact while replacing the vague old tag.
+                    if (existing.source == "base") {
+                        db.metriqQueries.updateSeedFoodMetadata(source, brand, existing.id)
+                    }
                     return@forEach
                 }
-                val extended = cols.size >= 26
                 val offset = if (extended) 1 else 0
                 db.metriqQueries.insertFood(
-                    source = "base",
+                    source = source,
                     sourceId = name,
-                    barcode = if (extended) cols[3].ifBlank { null } else null,
+                    barcode = barcode,
                     name = name,
                     brand = brand,
                     category = cols[2].ifBlank { null },
@@ -88,6 +117,10 @@ class FoodRepository(
                     servingGrams = cols.getOrNull(if (extended) 25 else 11)?.toDoubleOrNull(),
                     verified = 1L,
                     isCustom = 0L,
+                    macroCoverage = listOf(3 + offset, 4 + offset, 5 + offset, 6 + offset)
+                        .mapIndexedNotNull { index, column ->
+                            if (cols.getOrNull(column)?.toDoubleOrNull() != null) 1 shl index else null
+                        }.sum().toLong(),
                 )
                 val id = lastInsertedId()
                 if (extended) {
@@ -103,7 +136,7 @@ class FoodRepository(
                         db.evolutionQueries.insertFoodMicros(id, pairs.joinToString(",", "{", "}"))
                     }
                 }
-            }
+        }
     }
     /**
      * Adds the rows of a validated food pack (no deletions). [afterInsert] runs
@@ -194,6 +227,7 @@ class FoodRepository(
                 result = existing.id
             } else {
                 db.metriqQueries.insertOnlineFood(
+                    source = hit.source ?: "online",
                     sourceId = hit.barcode,
                     barcode = hit.barcode?.ifBlank { null },
                     name = hit.name,
@@ -205,6 +239,7 @@ class FoodRepository(
                     carbs = hit.carbs,
                     servingLabel = hit.servingLabel,
                     servingGrams = hit.servingGrams,
+                    macroCoverage = hit.macroCoverage.toLong(),
                 )
                 result = lastInsertedId()
             }
@@ -218,7 +253,7 @@ class FoodRepository(
 
     fun recent(limit: Long = 30) = db.metriqQueries.recentFood(limit).executeAsList()
 
-    /** Canonical everyday foods from the bundled pack, not the newest imported products. */
+    /** Non-custom foods in stable insertion order, beginning with the bundled generic pack. */
     fun favorites(limit: Long = 6): List<FoodHit> = commonFoods(limit)
 
     fun commonFoods(limit: Long = 40): List<FoodHit> = db.metriqQueries.firstFoods(limit)
@@ -236,6 +271,8 @@ class FoodRepository(
                 carbs = food.carbs,
                 servingLabel = food.servingLabel,
                 servingGrams = food.servingGrams,
+                source = food.source,
+                macroCoverage = food.macroCoverage.toInt(),
             )
         }
 
@@ -259,10 +296,11 @@ class FoodRepository(
         val prefix = terms.first() + "%"
         val sql = """
             SELECT f.id, f.name, f.brand, f.category, f.iconId, f.calories,
-                   f.protein, f.fat, f.carbs, f.servingLabel, f.servingGrams
+                   f.protein, f.fat, f.carbs, f.servingLabel, f.servingGrams, f.source, f.macroCoverage
             FROM food f
             WHERE $where
-            ORDER BY (lower(f.name) LIKE ? OR lower(COALESCE(f.brand,'')) LIKE ?) DESC, f.name ASC
+            ORDER BY (lower(f.name) LIKE ? OR lower(COALESCE(f.brand,'')) LIKE ?) DESC,
+                     f.isCustom DESC, f.name ASC
             LIMIT ?
         """.trimIndent()
 
@@ -362,6 +400,8 @@ class FoodRepository(
                 putNullable("servingLabel", hit.servingLabel)
                 hit.servingGrams?.let { put("servingGrams", it) }
                 putNullable("barcode", hit.barcode)
+                putNullable("source", hit.source)
+                put("macroCoverage", hit.macroCoverage)
             }
             array.put(item)
         }
@@ -392,6 +432,8 @@ class FoodRepository(
                         null
                     },
                     barcode = item.stringOrNull("barcode"),
+                    source = item.stringOrNull("source"),
+                    macroCoverage = item.optInt("macroCoverage", 0),
                 )
             }
         } catch (_: Exception) {
@@ -419,6 +461,8 @@ class FoodRepository(
         carbs = getDouble(8) ?: 0.0,
         servingLabel = getString(9)?.ifBlank { null },
         servingGrams = getDouble(10),
+        source = getString(11),
+        macroCoverage = getLong(12)?.toInt() ?: 0,
     )
 
     fun micros(id: Long): String? = db.evolutionQueries.selectFoodMicros(id).executeAsOneOrNull()

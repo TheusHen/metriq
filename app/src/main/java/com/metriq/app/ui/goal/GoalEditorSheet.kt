@@ -20,6 +20,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +65,10 @@ fun GoalEditorSheet(
         mutableStateOf(current?.targetWeightKg?.let { formatKg(it) }.orEmpty())
     }
     val weeksText = remember { mutableStateOf(current?.weeks?.toString().orEmpty()) }
+    val proteinText = remember { mutableStateOf(current?.proteinG?.toString().orEmpty()) }
+    val fatText = remember { mutableStateOf(current?.fatG?.toString().orEmpty()) }
+    val carbText = remember { mutableStateOf(current?.carbG?.toString().orEmpty()) }
+    val followExpenditure = remember { mutableStateOf(current?.followExpenditure ?: false) }
 
     val enteredKcal = kcalText.value.toIntOrNull()?.takeIf { it > 0 }
     val enteredWeight = weightText.value.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
@@ -139,6 +144,21 @@ fun GoalEditorSheet(
                     modifier = Modifier.weight(1f),
                 )
             }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Field(proteinText.value, { proteinText.value = it }, stringResource(R.string.goal_editor_protein), KeyboardType.Number, Modifier.weight(1f))
+                Field(fatText.value, { fatText.value = it }, stringResource(R.string.goal_editor_fat), KeyboardType.Number, Modifier.weight(1f))
+                Field(carbText.value, { carbText.value = it }, stringResource(R.string.goal_editor_carbs), KeyboardType.Number, Modifier.weight(1f))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    stringResource(R.string.goal_editor_follow_expenditure),
+                    style = MaterialTheme.typography.caption,
+                    color = MetriqColors.ink2,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(checked = followExpenditure.value, onCheckedChange = { followExpenditure.value = it })
+            }
             Spacer(Modifier.height(12.dp))
 
             Text(
@@ -170,7 +190,7 @@ fun GoalEditorSheet(
             }
             val warnings = enteredKcal?.let { kcal ->
                 previewWarnings(
-                    GoalOverride(kcal, enteredWeight, enteredWeeks, reason = null),
+                    GoalOverride(kcal, enteredWeight, enteredWeeks, reason = null, followExpenditure = followExpenditure.value),
                 )
             }.orEmpty()
             warnings.forEach { warning ->
@@ -196,6 +216,10 @@ fun GoalEditorSheet(
                             targetWeightKg = enteredWeight,
                             weeks = enteredWeeks,
                             reason = null,
+                            proteinG = proteinText.value.toIntOrNull()?.takeIf { it >= 0 },
+                            fatG = fatText.value.toIntOrNull()?.takeIf { it >= 0 },
+                            carbG = carbText.value.toIntOrNull()?.takeIf { it >= 0 },
+                            followExpenditure = followExpenditure.value,
                         ),
                     )
                 },

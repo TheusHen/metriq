@@ -1,0 +1,62 @@
+name: Build signed Android release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.METRIQ_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.METRIQ_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.METRIQ_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.METRIQ_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64" || { echo "Missing METRIQ_KEYSTORE_BASE64 secret" >&2; exit 1; }
+          test -n "$KEYSTORE_PASSWORD" || { echo "Missing METRIQ_KEYSTORE_PASSWORD secret" >&2; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "Missing METRIQ_KEY_ALIAS secret" >&2; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "Missing METRIQ_KEY_PASSWORD secret" >&2; exit 1; }
+          key_path="$RUNNER_TEMP/metriq-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$key_path"
+          echo "METRIQ_KEYSTORE_PATH=$key_path" >> "$GITHUB_ENV"
+          echo "METRIQ_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "METRIQ_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "METRIQ_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Run tests and lint
+        run: ./gradlew test lint --stacktrace
+
+      - name: Build signed Android App Bundle
+        run: ./gradlew bundleRelease --stacktrace
+
+      - name: Create checksum
+        run: sha256sum app/build/outputs/bundle/release/app-release.aab > app-release.aab.sha256
+
+      - name: Upload release candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: metriq-release-candidate
+          path: |
+            app/build/outputs/bundle/release/app-release.aab
+            app-release.aab.sha256
+          if-no-files-found: error
